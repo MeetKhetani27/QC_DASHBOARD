@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/png" href="./favicon.png">
+  <title>EDF QC Issue Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink:#1d3552; --muted:#7d8da3; --blue:#3677c9; --blue2:#70a9df;
+      --orange:#ff8a3d; --green:#16a36a; --red:#dc4c4c; --line:rgba(52,96,145,.11);
+    }
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;color:var(--ink);font:14px/1.45 Manrope,system-ui,sans-serif;background:radial-gradient(circle at 92% 4%,rgba(103,174,244,.24),transparent 22rem),radial-gradient(circle at 4% 12%,rgba(255,166,99,.16),transparent 18rem),linear-gradient(145deg,#eef5fd,#f8fbff 58%,#e9f1fa)}
+    button,input,select,textarea{font:inherit}
+    button{cursor:pointer}
+    .wrap{max-width:1280px;margin:0 auto;padding:12px 14px 36px}
+    .card{border:1px solid rgba(255,255,255,.92);border-radius:18px;background:linear-gradient(145deg,rgba(255,255,255,.78),rgba(255,255,255,.50));box-shadow:0 16px 38px rgba(64,91,145,.09),inset 0 1px rgba(255,255,255,.92);backdrop-filter:blur(22px) saturate(145%)}
+    .topbar{display:flex;align-items:center;justify-content:flex-end;gap:14px;margin-bottom:14px}
+    .top-actions{display:flex;align-items:center;gap:8px}
+    .live{display:flex;align-items:center;gap:7px;padding:8px 10px;border:1px solid rgba(255,255,255,.9);border-radius:10px;background:rgba(255,255,255,.58);color:var(--muted);font-size:11px}
+    .live i{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px rgba(22,163,106,.08)}
+    .primary{border:0;border-radius:11px;background:linear-gradient(135deg,#3677c9,#245ea4);color:#fff;padding:10px 13px;font-weight:800;font-size:12px;box-shadow:0 8px 18px rgba(54,119,201,.18)}
+    .primary:hover{filter:brightness(1.05);transform:translateY(-1px)}
+    .kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:12px}
+    .kpi{position:relative;min-height:86px;padding:14px 15px;overflow:hidden}
+    .kpi:before{content:"";position:absolute;left:0;top:0;width:42px;height:3px;border-radius:0 0 4px;background:var(--orange)}
+    .kpi:nth-child(2):before{background:#f58220}.kpi:nth-child(3):before{background:var(--green)}.kpi:nth-child(4):before{background:var(--blue)}.kpi:nth-child(5):before{background:#7a68b1}
+    .label{color:var(--muted);font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+    .kpi strong{display:block;margin-top:7px;color:#20354f;font-size:26px;line-height:1}
+    .kpi small{display:block;margin-top:7px;color:var(--muted);font-size:9px}
+    .status-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+    .status-card{text-align:left;min-height:74px;padding:12px 14px;border:1px solid rgba(255,255,255,.92);border-radius:15px;background:rgba(255,255,255,.58);color:var(--ink);transition:.18s ease}
+    .status-card:hover,.status-card.active{transform:translateY(-2px);border-color:rgba(54,119,201,.22);box-shadow:0 12px 24px rgba(64,91,145,.10)}
+    .status-head{display:flex;align-items:center;justify-content:space-between}
+    .status-head span{color:var(--muted);font-size:10px;font-weight:800;text-transform:uppercase}
+    .status-head b{font-size:20px}
+    .status-track{height:7px;margin-top:9px;overflow:hidden;border-radius:99px;background:rgba(23,105,170,.09)}
+    .status-track i{display:block;height:100%;border-radius:99px}
+    .main-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(330px,.85fr);gap:12px;margin-bottom:12px}
+    .panel{padding:14px}
+    .panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+    .panel h2{margin:0;color:#17365c;font-size:13px}
+    .panel-head small{color:var(--muted);font-size:9px}
+    .table-wrap{overflow-x:auto}
+    table{width:100%;border-collapse:collapse;font-size:10px}
+    th,td{padding:8px 7px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+    th{background:rgba(234,244,252,.72);color:#17365c;font-size:8px;text-transform:uppercase}
+    th:first-child,td:first-child{text-align:left}
+    tbody tr{cursor:pointer}tbody tr:hover{background:rgba(255,138,61,.055)}
+    tfoot td{background:rgba(23,105,170,.055);font-weight:800}
+    .category-chart{display:flex;align-items:flex-end;justify-content:space-around;gap:7px;height:230px;padding:14px 6px 10px;border-bottom:1px solid var(--line);background:repeating-linear-gradient(to bottom,transparent 0,transparent 52px,rgba(23,105,170,.065) 53px)}
+    .category-col{height:100%;min-width:46px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+    .category-col b{height:20px;font-size:10px}.category-col i{width:38px;min-height:7px;border-radius:7px 7px 2px 2px;background:linear-gradient(180deg,#70a9df,#3677c9);transition:.18s}.category-col:nth-child(2n) i{background:linear-gradient(180deg,#ffb36b,#f58220)}.category-col:nth-child(3n) i{background:linear-gradient(180deg,#8bd3ae,#16a36a)}
+    .category-col span{height:25px;margin-top:6px;color:var(--muted);font-size:8px;text-align:center}.category-col:hover i{filter:brightness(1.06);transform:scaleX(1.07)}
+    .circle-chart{height:230px;display:flex;align-items:flex-end;gap:7px;padding:14px 5px 34px;border-bottom:1px solid var(--line);background:repeating-linear-gradient(to bottom,transparent 0,transparent 52px,rgba(23,105,170,.065) 53px)}
+    .circle-bar{position:relative;flex:1;height:100%;display:flex;align-items:flex-end;justify-content:center}.circle-bar i{width:68%;min-height:5px;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#70a9df,#3677c9)}
+    .circle-bar span{position:absolute;bottom:-27px;width:70px;overflow:hidden;color:var(--muted);font-size:7px;text-align:center;text-overflow:ellipsis;white-space:nowrap;transform:rotate(-32deg);transform-origin:center}
+    .details{display:none;margin-bottom:12px;padding:12px}.details.open{display:block}.details h3{margin:0 0 9px;font-size:12px}.entry-list{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.entry{padding:9px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.58)}.entry b{display:block;font-size:11px}.entry small{color:var(--muted);font-size:9px}
+    dialog.issue-modal{width:min(760px,calc(100% - 24px));max-height:88vh;padding:0;border:1px solid rgba(255,255,255,.92);border-radius:19px;background:rgba(248,251,255,.97);color:var(--ink);box-shadow:0 24px 80px rgba(31,74,120,.24)}
+    dialog.issue-modal::backdrop{background:rgba(23,54,92,.28);backdrop-filter:blur(8px)}
+    .modal-head{display:flex;align-items:center;justify-content:space-between;padding:15px 18px;border-bottom:1px solid var(--line)}.modal-head h2{margin:0;font-size:16px}.close-btn{width:34px;height:34px;border:1px solid var(--line);border-radius:9px;background:white;color:var(--ink)}
+    .issue-form{max-height:calc(88vh - 64px);overflow:auto;padding:16px 18px 18px}.category-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}.category-tab{min-height:40px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.62);color:var(--ink);font-size:11px;font-weight:800}.category-tab.active{border-color:rgba(54,119,201,.38);background:rgba(54,119,201,.11);color:#245ea4}
+    .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.field{display:flex;flex-direction:column;gap:5px}.field.full{grid-column:1/-1}.field label{color:var(--muted);font-size:10px;font-weight:800}.field input,.field select,.field textarea{width:100%;min-height:40px;border:1px solid rgba(23,105,170,.14);border-radius:9px;background:rgba(255,255,255,.82);color:var(--ink);padding:8px 10px;font-size:11px}.field textarea{min-height:78px;resize:vertical}
+    .issue-types{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.issue-type{display:flex;align-items:center;gap:7px;min-height:40px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.58);padding:8px;font-size:10px;font-weight:700}.issue-type input{width:14px;height:14px;accent-color:var(--blue)}
+    .form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}.cancel-btn,.save-btn{min-height:40px;border-radius:10px;padding:8px 14px;font-size:11px;font-weight:800}.cancel-btn{border:1px solid var(--line);background:white;color:var(--ink)}.save-btn{border:0;background:var(--blue);color:white}
+    @media(max-width:980px){.kpis{grid-template-columns:repeat(3,1fr)}.main-grid{grid-template-columns:1fr}}
+    @media(max-width:560px){body{overflow-x:hidden}.wrap{width:100%;max-width:100%;padding:8px}.topbar{flex-wrap:wrap;align-items:flex-start}.top-actions{width:100%;justify-content:flex-end}.live{display:none}.kpis{grid-template-columns:repeat(2,1fr)}.kpi{min-height:78px;padding:12px}.kpi strong{font-size:22px}.status-strip{grid-template-columns:1fr}.main-grid{grid-template-columns:minmax(0,1fr);gap:8px}.panel{min-width:0;padding:11px}.table-wrap{max-width:100%}.category-chart{gap:3px;padding-inline:2px}.category-col{min-width:38px}.category-tabs{grid-template-columns:repeat(2,1fr)}.form-grid,.issue-types{grid-template-columns:1fr}.entry-list{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <div class="top-actions"><div class="live"><i></i> Live workbook summary</div><button class="primary" id="openIssueModal" type="button">+ Add Issue</button></div>
+    </header>
+
+    <div class="kpis">
+      <article class="card kpi"><div class="label">Total QC & IT cases</div><strong>729</strong><small>Across all categories</small></article>
+      <article class="card kpi"><div class="label">Open / Pending</div><strong id="pendingTotal">376</strong><small>Requires action</small></article>
+      <article class="card kpi"><div class="label">Closed / Resolved</div><strong>353</strong><small>Cases resolved</small></article>
+      <article class="card kpi"><div class="label">Closure Rate</div><strong>48.4%</strong><small>Overall completion</small></article>
+      <article class="card kpi"><div class="label">Most Active</div><strong style="font-size:19px">Portal IT</strong><small>388 total cases</small></article>
+    </div>
+
+    <div class="status-strip">
+      <button class="status-card" data-status="Pending" type="button"><div class="status-head"><span>Pending</span><b>376</b></div><div class="status-track"><i style="width:51.6%;background:linear-gradient(90deg,#ffb36b,#f58220)"></i></div></button>
+      <button class="status-card" data-status="Closed" type="button"><div class="status-head"><span>Closed</span><b>353</b></div><div class="status-track"><i style="width:48.4%;background:linear-gradient(90deg,#4ac28a,#16a36a)"></i></div></button>
+      <button class="status-card" data-status="Solved" type="button"><div class="status-head"><span>Solved Unsync</span><b>197</b></div><div class="status-track"><i style="width:27%;background:linear-gradient(90deg,#70a9df,#3677c9)"></i></div></button>
+    </div>
+
+    <div class="main-grid">
+      <section class="card panel"><div class="panel-head"><h2>Circle-wise issue summary</h2><small>Cases by category</small></div><div class="table-wrap"><table><thead><tr><th>Circle</th><th>Unsync</th><th>Consumer</th><th>Meter</th><th>Deleted</th><th>Portal</th><th>Total</th><th>Share</th></tr></thead><tbody id="circleTable"></tbody><tfoot id="circleFoot"></tfoot></table></div></section>
+      <section class="card panel"><div class="panel-head"><h2>Issue category share</h2><small>Interactive chart</small></div><div class="category-chart" id="categoryChart"></div></section>
+    </div>
+
+    <div class="main-grid">
+      <section class="card panel"><div class="panel-head"><h2>Status by issue category</h2><small>Open vs closed</small></div><div class="table-wrap"><table><thead><tr><th>Issue Category</th><th>Total</th><th>Open</th><th>Closed</th><th>% Closed</th></tr></thead><tbody id="statusTable"></tbody></table></div></section>
+      <section class="card panel"><div class="panel-head"><h2>Circle-wise issue volume</h2><small>Top circles</small></div><div class="circle-chart" id="circleChart"></div></section>
+    </div>
+
+    <section class="card details" id="details"><h3 id="detailTitle">Issue details</h3><div class="entry-list" id="detailEntries"></div></section>
+
+    <dialog class="issue-modal" id="issueModal">
+      <div class="modal-head"><h2>Add QC Issue</h2><button class="close-btn" id="closeIssueModal" type="button" aria-label="Close">×</button></div>
+      <form class="issue-form" id="issueForm">
+        <div class="category-tabs" id="categoryTabs">
+          <button class="category-tab active" type="button" data-category="Unsync">Unsync</button>
+          <button class="category-tab" type="button" data-category="Consumer Swapping">Consumer Swapping</button>
+          <button class="category-tab" type="button" data-category="Meter Swapping">Meter Swapping</button>
+          <button class="category-tab" type="button" data-category="IT Issue">IT Issue</button>
+        </div>
+        <input type="hidden" id="issueCategory" value="Unsync">
+        <div class="form-grid" id="formFields"></div>
+        <div class="form-actions"><button class="cancel-btn" id="cancelIssue" type="button">Cancel</button><button class="save-btn" type="submit">Save Issue</button></div>
+      </form>
+    </dialog>
+  </div>
+  <script>
+    const circles=['AMRELI','JUNAGADH','RAJKOT-2','BHAVNAGAR','JAMNAGAR','ANJAR','PORBANDAR','MORBI','BOTAD'];
+    const circleData=[
+      ['AMRELI O&M',88,9,14,2,54,167],['JUNAGADH O&M',52,11,20,11,53,147],['RAJKOT-2 O&M',18,8,6,5,72,109],
+      ['BHAVNAGAR O&M',23,1,1,1,45,71],['JAMNAGAR O&M',6,13,8,0,50,77],['ANJAR',8,2,8,0,34,52],
+      ['PORBANDAR O&M',2,7,3,0,19,31],['MORBI',4,0,5,1,28,38],['BOTAD',0,1,3,0,33,37]
+    ];
+    const categoryData=[['Portal IT',388],['Unsync',201],['Meter Swap',68],['Consumer Swap',52],['Deleted',20]];
+    const statusData=[['UNSYNC CASES',201,4,197,'98.0%'],['CONSUMER SWAPPING',52,52,0,'0.0%'],['METER SWAPPING',68,68,0,'0.0%'],['DELETED CASE',20,20,0,'0.0%'],['PORTAL IT ISSUE',388,232,156,'40.2%']];
+
+    document.getElementById('circleTable').innerHTML=circleData.map(r=>`<tr><td>${r[0]}</td>${r.slice(1).map((v,i)=>i===5?`<td><b>${v}</b></td>`:`<td>${v}</td>`).join('')}<td>${(r[6]/729*100).toFixed(1)}%</td></tr>`).join('');
+    document.getElementById('circleFoot').innerHTML='<tr><td>Grand Total</td><td>201</td><td>52</td><td>68</td><td>20</td><td>388</td><td>729</td><td>100%</td></tr>';
+    document.getElementById('statusTable').innerHTML=statusData.map(r=>`<tr><td>${r[0]}</td><td><b>${r[1]}</b></td><td><span style="color:#d44b4b;font-weight:800">${r[2]}</span></td><td><span style="color:#16a36a;font-weight:800">${r[3]}</span></td><td>${r[4]}</td></tr>`).join('');
+
+    const maxCategory=Math.max(...categoryData.map(r=>r[1]));
+    document.getElementById('categoryChart').innerHTML=categoryData.map(r=>`<div class="category-col" data-category="${r[0]}"><b>${r[1]}</b><i style="height:${Math.max(8,r[1]/maxCategory*88)}%"></i><span>${r[0].replace('Swap','')}</span></div>`).join('');
+    const maxCircle=Math.max(...circleData.map(r=>r[6]));
+    document.getElementById('circleChart').innerHTML=circleData.map(r=>`<div class="circle-bar" data-circle="${r[0]}" style="height:${r[6]/maxCircle*100}%"><i style="height:100%"></i><span>${r[0].replace(' O&M','')}</span></div>`).join('');
+
+    const details=document.getElementById('details'),detailTitle=document.getElementById('detailTitle'),detailEntries=document.getElementById('detailEntries');
+    function showDetails(title,entries){detailTitle.textContent=title;detailEntries.innerHTML=entries.map(e=>`<div class="entry"><b>${e[0]} ${e[1]}</b><small>${e[2]}</small></div>`).join('');details.classList.add('open');details.scrollIntoView({behavior:'smooth',block:'nearest'});parent.postMessage({type:'qc-issue-height',height:document.documentElement.scrollHeight},'*')}
+    document.querySelectorAll('.status-card').forEach(card=>card.addEventListener('click',()=>{
+      document.querySelectorAll('.status-card').forEach(c=>c.classList.remove('active'));card.classList.add('active');
+      const s=card.dataset.status;
+      showDetails(s+' issue summary',s==='Pending'?[['376','pending cases','Across all issue categories'],['232','Portal IT','Pending portal cases'],['144','Other categories','Unsync, swap and deleted']]:s==='Closed'?[['353','closed cases','Resolved category cases'],['156','Portal IT','Closed portal cases'],['197','Unsync','Solved unsync cases']]:[['197','solved Unsync','Unsync resolved'],['156','Portal IT','Closed portal cases'],['353','closed total','Overall resolved']]);
+    }));
+    document.querySelectorAll('.category-col').forEach(col=>col.addEventListener('click',()=>showDetails(col.dataset.category+' issue entries',[[col.querySelector('b').textContent,col.dataset.category+' cases','Category total'],['View','status','Open and closed breakdown']])));
+    document.querySelectorAll('.circle-bar').forEach(bar=>bar.addEventListener('click',()=>{const r=circleData.find(r=>r[0]===bar.dataset.circle);showDetails(r[0]+' issue entries',[[r[6],'total cases','Circle total'],[r[5],'Portal IT','Portal issue cases'],[r[1],'Unsync','Unsync cases']])}));
+    document.querySelectorAll('#circleTable tr').forEach(tr=>tr.addEventListener('click',()=>showDetails(tr.cells[0].textContent+' issue entries',[[tr.cells[6].textContent,'total cases','Circle total'],[tr.cells[5].textContent,'Portal IT','Portal issue cases'],[tr.cells[1].textContent,'Unsync','Unsync cases']])));
+
+    const modal=document.getElementById('issueModal'),formFields=document.getElementById('formFields'),issueCategory=document.getElementById('issueCategory');
+    const field=(name,label,type='text',full=false)=>`<div class="field ${full?'full':''}"><label for="${name}">${label}</label><input id="${name}" name="${name}" type="${type}" required></div>`;
+    const selectField=(name,label,options)=>`<div class="field"><label for="${name}">${label}</label><select id="${name}" name="${name}" required>${options.map(v=>`<option>${v}</option>`).join('')}</select></div>`;
+    const common=[selectField('circle','Circle',circles),field('division','Division'),field('subDivision','Sub Division'),field('workOrder','Work Order No'),field('miDate','Meter Installation Date','date')].join('');
+    const templates={
+      'Unsync':common+field('remark','Remark','text',true),
+      'Consumer Swapping':common+field('newMeter','New Meter Number')+field('incorrectConsumer','Incorrect Consumer Number')+field('actualConsumer','Actual Consumer Number'),
+      'Meter Swapping':common+field('consumerNumber','Consumer Number')+field('incorrectMeter','Incorrect Meter Number')+field('actualMeter','Actual Meter Number'),
+      'IT Issue':common+`<div class="field full"><label>IT Issue Type</label><div class="issue-types">${['Location showing blank','Old meter image showing blank','New meter image showing blank','Lab number showing blank','Lat / Long or location showing blank'].map((v,i)=>`<label class="issue-type"><input type="checkbox" name="issueType" value="${v}" ${i===0?'checked':''}>${v}</label>`).join('')}</div></div>`+field('remark','Remark','text',true)
+    };
+    function renderForm(category){issueCategory.value=category;formFields.innerHTML=templates[category]}
+    document.getElementById('openIssueModal').addEventListener('click',()=>{renderForm('Unsync');modal.showModal()});
+    document.getElementById('closeIssueModal').addEventListener('click',()=>modal.close());
+    document.getElementById('cancelIssue').addEventListener('click',()=>modal.close());
+    document.querySelectorAll('.category-tab').forEach(tab=>tab.addEventListener('click',()=>{document.querySelectorAll('.category-tab').forEach(t=>t.classList.remove('active'));tab.classList.add('active');renderForm(tab.dataset.category)}));
+    document.getElementById('issueForm').addEventListener('submit',e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target).entries());data.category=issueCategory.value;data.status='Pending';data.issueTypes=[...e.target.querySelectorAll('[name="issueType"]:checked')].map(x=>x.value);data.createdAt=new Date().toISOString();const saved=JSON.parse(localStorage.getItem('edfQCIssues')||'[]');saved.unshift(data);localStorage.setItem('edfQCIssues',JSON.stringify(saved));modal.close();showDetails(data.category+' issue added',[[1,'pending entry','Saved successfully'],[saved.length,'saved entries','Stored in this browser']]);});
+    window.addEventListener('load',()=>parent.postMessage({type:'qc-issue-height',height:document.documentElement.scrollHeight},'*'));
+  </script>
+</body>
+</html>
